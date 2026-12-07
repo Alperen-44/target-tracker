@@ -1,0 +1,16 @@
+# Target Tracker settings. Every value can also be given on the command line,
+# e.g.  python -m target_tracker --source demo.mp4 --people-only
+
+source: "0"          # webcam index, or a video file path / stream URL
+loop: false          # restart a video file when it ends
+mirror: true         # mirror the webcam picture (not applied to files)
+
+model: yolov8n.pt    # YOLO weights: yolov8n (fast) / yolov8s / yolov8m (more accurate)
+conf: 0.1            # keep low: the tracker uses weak detections to keep IDs alive
+tracker: configs/tracker.yaml
+people_only: false   # true = ignore objects, track only people
+
+db: data/faces.db
+zones: data/zones.json
+sound: true
+log_level: INFO

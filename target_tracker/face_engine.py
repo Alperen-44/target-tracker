@@ -3,13 +3,16 @@
 No extra pip packages: only the two small ONNX model files in ./models.
 If they are missing, they are downloaded once from the OpenCV model zoo.
 """
+import logging
 import urllib.request
-from pathlib import Path
 
 import cv2
 import numpy as np
 
-MODELS_DIR = Path(__file__).parent / "models"
+from .paths import MODELS_DIR
+
+log = logging.getLogger(__name__)
+
 _ZOO = "https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models"
 DETECTOR_FILE = MODELS_DIR / "face_detection_yunet_2023mar.onnx"
 RECOGNIZER_FILE = MODELS_DIR / "face_recognition_sface_2021dec.onnx"
@@ -23,7 +26,7 @@ def ensure_models() -> None:
     MODELS_DIR.mkdir(exist_ok=True)
     for path, url in _URLS.items():
         if not path.exists() or path.stat().st_size < 100_000:
-            print(f"Downloading {path.name} ...")
+            log.info(f"Downloading {path.name} ...")
             urllib.request.urlretrieve(url, path)
 
 

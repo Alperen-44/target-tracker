@@ -7,11 +7,14 @@ If the new face is clearly better than the stored one, the photo is replaced.
 Photos are rotated so the eyes are level, then cropped square.
 """
 import json
+import logging
 import threading
 from pathlib import Path
 
 import cv2
 import numpy as np
+
+log = logging.getLogger(__name__)
 
 PHOTO_SIZE = 256
 IMPROVE_BY = 1.10   # new photo must be 10% better to replace the old one
@@ -77,5 +80,5 @@ class PhotoKeeper:
             tmp.replace(path)                      # atomic: readers never see a half file
             self.quality[pid] = q
             self.meta_path.write_text(json.dumps(self.quality))
-        print(f"Better photo saved for #{pid} (quality {old:.2f} -> {q:.2f})")
+        log.info(f"Better photo saved for #{pid} (quality {old:.2f} -> {q:.2f})")
         return True

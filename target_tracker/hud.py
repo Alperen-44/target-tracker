@@ -18,7 +18,7 @@ import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-from step3_track import color_for_id
+from .tracking import color_for_id
 
 # ---------- layout ----------
 VIDEO_W, VIDEO_H = 1024, 576
@@ -214,8 +214,8 @@ class HUD:
         self._texts.append((int(round(x)), int(round(y)), str(s), self.font(size, bold), color, anchor))
 
     def tw(self, s, size=13, bold=False) -> int:
-        l, _, r, _ = self.font(size, bold).getbbox(str(s))
-        return r - l
+        left, _, right, _ = self.font(size, bold).getbbox(str(s))
+        return right - left
 
     def fit(self, s: str, size: int, bold: bool, max_w: int) -> str:
         if self.tw(s, size, bold) <= max_w:
@@ -728,7 +728,8 @@ class HUD:
         for t, kind, msg in reversed(snap.events[-6:]):
             age = now - t
             if age < 2.5:   # fresh event: highlight that fades out
-                rrect(canvas, x - 6, y - 2, help_x - 12, y + 20, 6, KIND_COLORS.get(kind, MUTED), 0.18 * (1 - age / 2.5))
+                fade = 0.18 * (1 - age / 2.5)
+                rrect(canvas, x - 6, y - 2, help_x - 12, y + 20, 6, KIND_COLORS.get(kind, MUTED), fade)
             self.text(x, y + 9, time.strftime("%H:%M:%S", time.localtime(t)), 12, MUTED, False, "lm")
             label = kind.replace("_", " ").upper()
             kw = self.tw(label, 10, True) + 14

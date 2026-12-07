@@ -4,11 +4,15 @@ The model file (yolov8n.pt, ~6 MB) is downloaded automatically on first run.
 Keys:  q = quit
 """
 import argparse
+import sys
+from pathlib import Path
 
 import cv2
 from ultralytics import YOLO
 
-from utils import FPSCounter, draw_label, open_camera
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # run from anywhere
+
+from target_tracker.utils import FPSCounter, draw_label, open_camera
 
 
 def main() -> None:

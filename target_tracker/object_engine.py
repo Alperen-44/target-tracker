@@ -4,13 +4,16 @@ Vector = what it looks like (MobileNetV2 output, OpenCV DNN) + its colors (HSV h
 Calibrated: the same object scores >= 0.71, different objects <= 0.48.
 Two identical-looking objects (same model, same color) cannot be told apart.
 """
+import logging
 import urllib.request
-from pathlib import Path
 
 import cv2
 import numpy as np
 
-MODELS_DIR = Path(__file__).parent / "models"
+from .paths import MODELS_DIR
+
+log = logging.getLogger(__name__)
+
 MODEL_FILE = MODELS_DIR / "image_classification_mobilenetv2_2022apr.onnx"
 MODEL_URL = ("https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/"
              "image_classification_mobilenet/image_classification_mobilenetv2_2022apr.onnx")
@@ -23,7 +26,7 @@ class ObjectEngine:
     def __init__(self):
         if not MODEL_FILE.exists() or MODEL_FILE.stat().st_size < 1_000_000:
             MODELS_DIR.mkdir(exist_ok=True)
-            print(f"Downloading {MODEL_FILE.name} ...")
+            log.info(f"Downloading {MODEL_FILE.name} ...")
             urllib.request.urlretrieve(MODEL_URL, MODEL_FILE)
         self.net = cv2.dnn.readNet(str(MODEL_FILE))
 

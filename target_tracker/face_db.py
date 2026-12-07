@@ -15,7 +15,7 @@ import time
 
 import numpy as np
 
-from gallery import best_two, duplicate_pairs, rank
+from .gallery import best_two, duplicate_pairs, rank
 
 # Scores are "mean of the top-3 similarities" per person (see gallery.py).
 # Calibrated on real data: genuine >= 0.41, impostors <= 0.38.

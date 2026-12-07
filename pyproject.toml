@@ -1,0 +1,52 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "target-tracker"
+version = "1.0.0"
+description = "Real-time detect -> track -> recognize system for people (face) and objects (appearance), with a web dashboard."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Alperen Artuç" }]
+requires-python = ">=3.10"
+dependencies = [
+    "opencv-python>=4.8",
+    "numpy>=1.24",
+    "pillow>=10.1",
+    "pyyaml>=6.0",
+    "ultralytics>=8.1",
+    "lap>=0.5.12",
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.5", "httpx>=0.27"]
+
+[project.scripts]
+target-tracker = "target_tracker.app:main"
+target-tracker-db = "target_tracker.manage:main"
+
+[tool.setuptools]
+packages = ["target_tracker"]
+
+[tool.setuptools.package-data]
+target_tracker = ["static/*.html"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+extend-exclude = [".venv", "data", "models"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E702", "B905"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["target_tracker"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"

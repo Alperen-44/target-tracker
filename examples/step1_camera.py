@@ -3,12 +3,15 @@
 Keys:  q = quit   s = save screenshot   m = toggle mirror
 """
 import argparse
+import sys
 import time
 from pathlib import Path
 
 import cv2
 
-from utils import FPSCounter, draw_label, open_camera
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # run from anywhere
+
+from target_tracker.utils import FPSCounter, draw_label, open_camera
 
 
 def main() -> None:

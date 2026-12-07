@@ -1,8 +1,25 @@
+# environments & caches
 .venv/
 __pycache__/
-*.pt
-screenshots/
-faces/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# personal data: faces, objects, database, zones (never commit)
+data/
+# older layout, moved into data/ automatically on first run
+/faces/
+/objects/
+/zones.json
 *.db
+*.db-wal
+*.db-shm
+
+# downloaded models
 models/
-objects/
+*.pt
+
+# misc
+screenshots/
+_to_delete/
+.DS_Store

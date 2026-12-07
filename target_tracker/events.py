@@ -2,11 +2,14 @@
 
 'who' is an identity key: ("P", person_id), ("O", object_id), or "T<track>" while unknown.
 """
+import logging
 import time
 from collections import deque
 
-from face_db import FaceDB
-from zones import Zone
+from .face_db import FaceDB
+from .zones import Zone
+
+log = logging.getLogger(__name__)
 
 EXIT_AFTER = 45        # frames something must be gone before an 'exit' is logged (~3 s)
 ZONE_EXIT_AFTER = 15   # frames outside a zone before 'zone_exit' (debounces jitter)
@@ -22,8 +25,7 @@ class EventTracker:
 
     def _emit(self, kind: str, text: str) -> None:
         self.log.append((time.time(), kind, text))
-        print(f"[{kind.upper()}] {text}")
-
+        log.info(f"[{kind.upper()}] {text}")
     def _store(self, kind, who, tid=None, zone=None):
         pid = who[1] if isinstance(who, tuple) and who[0] == "P" and who[1] in self.db.names else None
         self.db.log_event(kind, pid, tid, zone, self.labels.get(who, str(who)))
@@ -42,11 +44,6 @@ class EventTracker:
                 self._store("enter", ident, tid)
                 self._emit("enter", f"{self.labels[ident]} entered the view")
             self.visible[ident] = frame_idx
-        for ident, last in list(self.visible.items()):
-            if frame_idx - last > EXIT_AFTER:
-                self._store("exit", ident)
-                self._emit("exit", f"{self.labels.get(ident, ident)} left the view")
-                del self.visible[ident]
 
         # --- zones (everything, known or not) ---
         for tid in boxes:   # an unknown track that just got identified keeps its zone state
@@ -76,6 +73,13 @@ class EventTracker:
                 self._store("zone_exit", who, zone=zname)
                 self._emit("zone_exit", f"{self.labels.get(who, who)} left {zname}")
                 del self.in_zone[(who, zname)]
+
+        # leaving the view is logged after leaving any zone
+        for ident, last in list(self.visible.items()):
+            if frame_idx - last > EXIT_AFTER:
+                self._store("exit", ident)
+                self._emit("exit", f"{self.labels.get(ident, ident)} left the view")
+                del self.visible[ident]
         return alerts
 
     def zones_by_who(self) -> dict:

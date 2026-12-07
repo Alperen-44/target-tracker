@@ -4,15 +4,18 @@ Unknown object: a few appearance samples (spread over time) are averaged and mat
 against remembered objects of the same class. Clearly new -> enrolled; unsure -> keep looking.
 Also keeps the sharpest, biggest crop of each object as its photo.
 """
+import logging
 from collections import deque
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import cv2
 
-from gallery import mean_vec
-from object_db import MATCH_MARGIN, MATCH_THRESHOLD, UNSURE_BELOW, ObjectDB
-from object_engine import ObjectEngine
+from .gallery import mean_vec
+from .object_db import MATCH_MARGIN, MATCH_THRESHOLD, UNSURE_BELOW, ObjectDB
+from .object_engine import ObjectEngine
+
+log = logging.getLogger(__name__)
 
 MIN_SIDE_PX = 36          # smaller boxes are too tiny to fingerprint
 SAMPLE_EVERY = 4          # frames between samples of an unknown object
@@ -73,7 +76,7 @@ class ObjectIdentityManager:
         st.recent.clear()
         self.db.seen(oid)
         self._photo(oid, frame, box)
-        print(f"Recognized {self.db.label(oid)}" + (f" (score {score:.2f})" if score else ""))
+        log.info("Recognized %s%s", self.db.label(oid), f" (score {score:.2f})" if score else "")
 
     def update(self, frame, frame_idx: int, boxes: dict, labels: dict) -> None:
         tids = list(boxes)
@@ -110,7 +113,7 @@ class ObjectIdentityManager:
                     self._assign(st, oid, score, frame, box)
                 elif n >= ENROLL_AFTER and (score < UNSURE_BELOW or n >= MAX_PENDING):
                     new = self.db.enroll(st.cls, st.pending)
-                    print(f"NEW object remembered: {self.db.label(new)}")
+                    log.info(f"NEW object remembered: {self.db.label(new)}")
                     self._assign(st, new, None, frame, box)
                 elif n >= ENROLL_AFTER:
                     st.hint = "verifying..."

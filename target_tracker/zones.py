@@ -1,10 +1,13 @@
 """Polygon zones drawn with the mouse, saved to zones.json, plus enter/exit detection."""
 import json
+import logging
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import cv2
 import numpy as np
+
+log = logging.getLogger(__name__)
 
 
 @dataclass
@@ -32,7 +35,7 @@ class ZoneEditor:
     def finish(self, existing: list[Zone]) -> Zone | None:
         self.active = False
         if len(self.points) < 3:
-            print("Zone needs at least 3 corners, cancelled.")
+            log.info("Zone needs at least 3 corners, cancelled.")
             return None
         zone = Zone(f"Zone {len(existing) + 1}", list(self.points))
         self.points = []

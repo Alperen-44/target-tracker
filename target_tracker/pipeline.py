@@ -7,6 +7,7 @@ The UI never waits for this thread: it reads the latest Snapshot. Commands from 
 UI (click, clear, rename) go through a queue so all database/tracker state is
 touched by this thread only.
 """
+import logging
 import platform
 import queue
 import subprocess
@@ -17,17 +18,20 @@ from pathlib import Path
 
 import numpy as np
 
-from camera import CameraStream
-from events import EventTracker
-from face_db import FaceDB
-from face_engine import FaceEngine
-from object_db import ObjectDB
-from object_engine import ObjectEngine
-from object_identity import ENROLL_AFTER as OBJ_ENROLL_AFTER
-from object_identity import ObjectIdentityManager
-from step3_track import StableIDMapper, TargetLock
-from step4_recognize import ENROLL_AFTER, IdentityManager
-from utils import FPSCounter
+from .camera import CameraStream
+from .events import EventTracker
+from .face_db import FaceDB
+from .face_engine import FaceEngine
+from .face_identity import ENROLL_AFTER, IdentityManager
+from .object_db import ObjectDB
+from .object_engine import ObjectEngine
+from .object_identity import ENROLL_AFTER as OBJ_ENROLL_AFTER
+from .object_identity import ObjectIdentityManager
+from .paths import OBJECTS_DIR
+from .tracking import StableIDMapper, TargetLock
+from .utils import FPSCounter
+
+log = logging.getLogger(__name__)
 
 DB_POLL_SECONDS = 1.0
 
@@ -84,13 +88,17 @@ class Snapshot:
 class Pipeline(threading.Thread):
     def __init__(self, cam: CameraStream, model, device: str, tracker_cfg: str, conf: float,
                  db_path: str, zones: list, on_face=None, sound: bool = True,
-                 objects_dir: Path | None = None, classes: list[int] | None = None):
+                 objects_dir: Path | None = None, classes: list[int] | None = None,
+                 face_engine=None, object_engine=None, on_snapshot=None):
         super().__init__(daemon=True)
         self.cam, self.model, self.device = cam, model, device
         self.tracker_cfg, self.conf = tracker_cfg, conf
         self.classes = classes            # None = everything YOLO knows
+        self.face_engine, self.object_engine = face_engine, object_engine   # injectable for tests
+        self.on_snapshot = on_snapshot    # optional callback(Snapshot) after every frame (benchmarks)
+        self.frames_done = 0
         self.db_path, self.on_face, self.sound = db_path, on_face, sound
-        self.objects_dir = objects_dir or Path(db_path).resolve().parent / "objects"
+        self.objects_dir = objects_dir or OBJECTS_DIR
         self.zones = zones                # shared list, edited by the UI thread
         self.commands: queue.Queue = queue.Queue()
         self.snapshot = Snapshot(device=device)
@@ -111,22 +119,21 @@ class Pipeline(threading.Thread):
             subprocess.Popen(["afplay", "/System/Library/Sounds/Glass.aiff"],
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         else:
-            print("\a", end="", flush=True)
+            print("\a", end="", flush=True)  # terminal bell
 
     def run(self) -> None:
         try:
             self._run()
         except Exception as e:   # surface the error instead of silently freezing the UI
-            import traceback
-            traceback.print_exc()
+            log.exception("AI pipeline crashed")
             self.error = f"{type(e).__name__}: {e}"
 
     def _run(self) -> None:
         # SQLite connections must be created in the thread that uses them
         db = FaceDB(self.db_path)
         odb = ObjectDB(self.db_path)
-        ids = IdentityManager(db, FaceEngine(), on_face=self.on_face)
-        oids = ObjectIdentityManager(odb, ObjectEngine(), self.objects_dir)
+        ids = IdentityManager(db, self.face_engine or FaceEngine(), on_face=self.on_face)
+        oids = ObjectIdentityManager(odb, self.object_engine or ObjectEngine(), self.objects_dir)
         events = EventTracker(db)
         mapper, lock = StableIDMapper(), TargetLock()
         lock_ident, lock_since = None, 0.0
@@ -181,14 +188,14 @@ class Pipeline(threading.Thread):
             faces = ids.update(frame, n, person_boxes)
             oids.update(frame, n, object_boxes, labels)
 
-            def ident_of(tid):
+            def ident_of(tid, labels=labels):
                 if labels.get(tid) == "person":
                     pid = ids.person_of(tid)
                     return ("P", pid) if pid is not None else None
                 oid = oids.object_of(tid)
                 return ("O", oid) if oid is not None else None
 
-            def label_of(tid):
+            def label_of(tid, labels=labels):
                 ident = ident_of(tid)
                 if ident is None:
                     return f"Unknown {labels[tid]} T{tid}" if labels[tid] != "person" else f"Unknown T{tid}"
@@ -256,6 +263,9 @@ class Pipeline(threading.Thread):
                 alert=alert, ai_fps=fps.update(), latency_ms=(time.perf_counter() - t0) * 1000,
                 known=len(db.names), known_objects=len(odb.info), device=self.device,
             )
+            self.frames_done += 1
+            if self.on_snapshot:
+                self.on_snapshot(self.snapshot)
 
 
 __all__ = ["Pipeline", "Snapshot", "Person", "ENROLL_AFTER"]

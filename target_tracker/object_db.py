@@ -9,7 +9,7 @@ import time
 
 import numpy as np
 
-from gallery import best_two, duplicate_pairs, rank
+from .gallery import best_two, duplicate_pairs, rank
 
 MATCH_THRESHOLD = 0.68
 MATCH_MARGIN = 0.05
