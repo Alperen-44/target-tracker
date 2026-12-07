@@ -1,0 +1,8 @@
+# Tuned ByteTrack config (defaults: track_buffer=30, new_track_thresh=0.25)
+tracker_type: bytetrack
+track_high_thresh: 0.4   # detections above this are matched first
+track_low_thresh: 0.1    # weak detections still used to keep existing tracks alive
+new_track_thresh: 0.5    # a new ID is only created for a confident detection
+track_buffer: 120        # frames a lost track is remembered before its ID is dropped
+match_thresh: 0.8        # IoU matching threshold (higher = more tolerant)
+fuse_score: True
